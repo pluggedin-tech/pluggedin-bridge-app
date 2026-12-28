@@ -7,7 +7,7 @@ When you release: add a `## [x.y.z] - YYYY-MM-DD` section here before tagging.
 The release workflow copies that section into the GitHub release notes, and
 stops before building if the section is missing.
 
-## [Unreleased]
+## [0.8.0] - 2026-12-28
 
 ### Added
 - On a Behringer X32 or Midas M32, the bridge can now push the rider's monitor
