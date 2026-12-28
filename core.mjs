@@ -29,7 +29,8 @@ export const driverFor = (console) => DRIVERS[console] || DRIVERS.x32
 export const defaultPort = (console) => driverFor(console).port
 
 /** Build the messages/frames for a channel list + console (sync). */
-export const messagesFor = (channels, { console } = {}) => driverFor(console).build(channels)
+export const messagesFor = (channels, { console, extras, include } = {}) =>
+  driverFor(console).build(channels, { extras, include })
 
 const err = (message, code) => Object.assign(new Error(message), { code })
 
@@ -245,12 +246,13 @@ export async function loadPatchFile(file) {
  * Send the patch's channels to the chosen console over the driver's transport
  * (UDP OSC for every desk in DRIVERS today). Returns the count sent.
  */
-export async function push(channels, { desk, port, pace = 25, console } = {}) {
+export async function push(channels, { desk, port, pace = 25, console, extras = null, include = {} } = {}) {
   if (!desk) throw err('No console IP.', 'no_desk')
   const drv = driverFor(console)
   const p = Number(port) || drv.port
   const pc = Number(pace) || 25
-  const frames = drv.build(channels)
+  // Mixes and groups go only to desks whose driver takes them (X32 / M32).
+  const frames = drv.build(channels, { extras, include })
   if (!frames.length) throw err('Nothing to send — this patch has no channels.', 'empty')
   if (drv.transport === 'tcp') await sendFrames(frames, desk, p, { pace: pc })
   else await sendMessages(frames, desk, p, { pace: pc })

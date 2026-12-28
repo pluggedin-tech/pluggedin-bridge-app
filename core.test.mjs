@@ -186,6 +186,38 @@ await new Promise((resolve) => {
   ok('unknown console falls back to x32', core.driverFor('nope') === core.driverFor('x32'))
 }
 
+// 5b. Monitor mixes and groups on the X32 (addresses and values as checked on X32emu)
+{
+  const { faderValue, mixMessages, groupMessages } = await import('./x32.mjs')
+  ok('fader: 0 dB = 0.75, -10 = 0.5, -20 = 0.375, off = 0',
+    faderValue(0) === 0.75 && faderValue(-10) === 0.5 && faderValue(-20) === 0.375 && faderValue(-Infinity) === 0)
+  const chans = [
+    { ch: 1, name: 'Kick', color: 'YE', phantom: false },
+    { ch: 2, name: 'Vox', color: 'RD', phantom: true },
+    { ch: 3, name: 'Gone', color: 'WH', phantom: false, overflow: true },
+  ]
+  const extras = {
+    mixes: { buses: [{ bus: 1, name: 'Sam IEM', color: 'MG', stereo: true, sends: { 2: 3 } }] },
+    groups: { dcas: [{ n: 1, name: 'Drums', color: 'YE' }], dca: { 1: 1 }, mute: { 1: 3, 2: 4 }, links: [] },
+  }
+  const plain = core.messagesFor(chans, { console: 'x32', extras })
+  ok('nothing extra unless ticked', !plain.some((m) => /\/(bus|dca|grp|mix)\//.test(m.address)))
+  const all = core.messagesFor(chans, { console: 'x32', extras, include: { mixes: true, groups: true } })
+  const find = (a) => all.find((m) => m.address === a)?.args?.[0]?.value
+  ok('bus named on both sides of a stereo pair', find('/bus/01/config/name') === 'Sam IEM' && find('/bus/02/config/name') === 'Sam IEM')
+  ok('stereo pair linked', find('/config/buslink/1-2') === 1)
+  ok('send in the mix: on at 0 dB, pre-fader', find('/ch/02/mix/01/on') === 1 && find('/ch/02/mix/01/level') === 0.75 && find('/ch/02/mix/01/type') === 3)
+  ok('send not in the mix: off and down', find('/ch/01/mix/01/on') === 0 && find('/ch/01/mix/01/level') === 0)
+  ok('even send has no type (the odd one sets the pair)', find('/ch/02/mix/02/type') === undefined && find('/ch/02/mix/02/on') === 1)
+  ok('DCA named, channel groups set', find('/dca/1/config/name') === 'Drums' && find('/ch/01/grp/dca') === 1 && find('/ch/02/grp/mute') === 4)
+  ok('channel past the desk untouched', !all.some((m) => m.address.startsWith('/ch/03/')))
+  const dash = core.messagesFor([{ ch: 1, name: 'BV \u2014 Keys', color: 'RD' }], { console: 'x32' })
+  ok('names pushed as plain ASCII', dash[0].args[0].value === 'BV - Keys')
+  ok('mix and group helpers ignore missing data', mixMessages(chans, null).length === 0 && groupMessages(chans, null).length === 0)
+  const xair = core.messagesFor(chans, { console: 'xair', extras, include: { mixes: true, groups: true } })
+  ok('X-Air ignores extras', !xair.some((m) => /\/(bus|dca|grp|mix)\//.test(m.address)))
+}
+
 // 6. TCP transport delivers frames to a local listener
 await new Promise((resolve) => {
   import('./tcp.mjs').then(async ({ sendFrames }) => {

@@ -7,6 +7,23 @@ When you release: add a `## [x.y.z] - YYYY-MM-DD` section here before tagging.
 The release workflow copies that section into the GitHub release notes, and
 stops before building if the section is missing.
 
+## [Unreleased]
+
+### Added
+- On a Behringer X32 or Midas M32, the bridge can now push the rider's monitor
+  mixes as well: each mix on its own named bus, with every channel's send set
+  from the rider (Lots, Some, A little), pre-fader. In-ear mixes take a linked
+  pair of buses. Tick **Monitor mixes** under the console (on by default).
+- **Groups** (off by default): stereo links for left/right pairs, DCAs by
+  family (drums, bass, guitars, keys, vocals...) and mute groups 1 drums,
+  2 band, 3 vocals.
+- Gains, EQ, dynamics and outputs are never changed. Unticked parts leave the
+  desk as it is.
+
+### Fixed
+- Channel names with a long dash or accented letters now reach the desk as
+  plain text ("BV - Keys") instead of losing the dash.
+
 ## [0.7.0] - 2026-11-18
 
 ### Security

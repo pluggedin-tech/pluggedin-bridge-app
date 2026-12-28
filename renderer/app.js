@@ -20,7 +20,8 @@ const COLORS = {
 // Allen & Heath, …) are loaded from the file downloads on the venue event page,
 // not pushed from here. Must match the driver ids in core.mjs.
 const CONSOLES = [
-  { id: 'x32', label: 'Behringer X32 / Midas M32', port: 10023, beta: false },
+  // extras: the desk takes monitor mixes and groups as well (see x32.mjs).
+  { id: 'x32', label: 'Behringer X32 / Midas M32', port: 10023, beta: false, extras: true },
   { id: 'xair', label: 'Behringer X-Air / Midas M-Air', port: 10024, beta: true },
 ]
 const consoleInfo = (id) => CONSOLES.find((c) => c.id === id) || CONSOLES[0]
@@ -219,6 +220,27 @@ function renderPatch() {
     row.querySelector('.name').textContent = c.name || ''
     list.appendChild(row)
   }
+  renderMixesFrom()
+}
+
+/** Say whose mixes would go on the buses, and how many. */
+function renderMixesFrom() {
+  const el = $('mixes-from')
+  if (!el) return
+  const m = patch?.extras?.mixes
+  const who = (patch?.lineup || []).find((b) => b.id === m?.bandId)?.name || patch?.bandName || ''
+  const n = m?.buses?.length || 0
+  el.textContent = !patch
+    ? ''
+    : !n
+      ? '(no mixes in this rider)'
+      : `(${n} from ${who || 'this band'}${m.skipped ? `; ${m.skipped} past bus 16 left out` : ''})`
+}
+
+/** What the push carries beyond names, colours and 48V (X32 / M32 only). */
+function includeSel() {
+  if (!consoleInfo(consoleSel()).extras) return {}
+  return { mixes: $('inc-mixes').checked, groups: $('inc-groups').checked }
 }
 
 function warnEl(text) {
@@ -235,6 +257,7 @@ function updateConsoleUi() {
     ? 'Beta — built from the published protocol; verify names/colours on your desk.'
     : ''
   $('console-note').hidden = !info.beta
+  $('extras').hidden = !info.extras
 }
 
 function onConsoleChange() {
@@ -261,7 +284,9 @@ function applySuggestedConsole(p) {
 async function preview() {
   if (!patch?.channels?.length) return status('Nothing to preview yet.', 'err')
   try {
-    const msgs = await call(B.preview(patch.channels, { console: consoleSel() }))
+    const msgs = await call(
+      B.preview(patch.channels, { console: consoleSel(), extras: patch.extras || null, include: includeSel() }),
+    )
     status(`Preview: ${msgs.length} message(s) ready (not sent).`, 'busy')
   } catch (e) {
     status(e.message, 'err')
@@ -279,7 +304,9 @@ async function push() {
   $('push-btn').disabled = true
   status(`Pushing to ${consoleInfo(console).label} at ${desk}:${port}…`, 'busy')
   try {
-    const n = await call(B.push(patch.channels, { desk, port, pace: 25, console }))
+    const n = await call(
+      B.push(patch.channels, { desk, port, pace: 25, console, extras: patch.extras || null, include: includeSel() }),
+    )
     status(`Pushed ${n} message(s) ✓`, 'ok')
   } catch (e) {
     status(e.message, 'err')
@@ -325,6 +352,11 @@ window.addEventListener('DOMContentLoaded', () => {
   sel.value = store.get('pi_console', 'x32')
   $('port').value = store.get('pi_port', String(consoleInfo(sel.value).port))
   updateConsoleUi()
+  // Mixes on, groups off, until this laptop's engineer says otherwise.
+  $('inc-mixes').checked = store.get('pi_inc_mixes', '1') === '1'
+  $('inc-groups').checked = store.get('pi_inc_groups', '0') === '1'
+  $('inc-mixes').addEventListener('change', (e) => store.set('pi_inc_mixes', e.target.checked ? '1' : '0'))
+  $('inc-groups').addEventListener('change', (e) => store.set('pi_inc_groups', e.target.checked ? '1' : '0'))
 
   $('pair-btn').addEventListener('click', doPair)
   $('code').addEventListener('keydown', (e) => e.key === 'Enter' && doPair())

@@ -1,12 +1,12 @@
 // Behringer X-Air / Midas M-Air (XR12/16/18, MR18) OSC driver. Same dialect as
 // the X32 for name + colour; the head-amp index is 2-digit and we leave input
 // routing alone (X-Air patch addressing differs). Up to 16 mono channels.
-import { COLOR_INDEX } from './x32.mjs'
+import { COLOR_INDEX, ascii } from './x32.mjs'
 
 const NAME_MAX = 12
 const XAIR_MAX_CH = 16
 const pad2 = (n) => String(n).padStart(2, '0')
-const clip = (s) => String(s || '').slice(0, NAME_MAX)
+const clip = (s) => ascii(s).slice(0, NAME_MAX)
 
 /**
  * @param channels [{ ch, name, color, phantom, overflow }]

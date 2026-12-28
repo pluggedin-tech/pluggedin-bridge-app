@@ -102,6 +102,33 @@ select:focus {
   gap: 10px;
   align-items: flex-end;
 }
+
+/* What a push carries beyond names, colours and 48V (X32 / M32). */
+.extras {
+  margin: 4px 0 8px;
+  padding: 8px 10px;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: var(--panel-2);
+}
+.check {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 4px 0;
+  font-size: 13.5px;
+  cursor: pointer;
+}
+.check input {
+  width: 16px;
+  height: 16px;
+  padding: 0;
+  accent-color: var(--accent);
+}
+.muted.small {
+  font-size: 11.5px;
+  margin: 4px 0 0;
+}
 .grow {
   flex: 1;
 }
